@@ -20,7 +20,11 @@
 //     resistance. Invalidation is a close below $52,000, opening $50,000.
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { join, resolve } from "node:path";
+
+// Gate from the bounty brief: the forecast must be 1-280 characters.
+const MIN_LENGTH = 1;
+const MAX_LENGTH = 280;
 
 const FORECAST =
   "Bitcoin closes December 6, 2026 at $56,500. " +
@@ -33,21 +37,25 @@ function outputDir(): string {
   const env = process.env.MAKEFUN_OUTPUT_DIR;
   if (env && env.trim().length > 0) {
     // The harness hands us the destination; use it exactly as given.
-    return env;
+    // Resolve it once here so the directory we create and the file we
+    // write always agree, even if the harness passes a relative path.
+    return resolve(env.trim());
   }
   return "/output";
 }
 
 function main(): void {
   const text = FORECAST;
-  if (text.length < 1 || text.length > 280) {
-    throw new Error(`forecast is ${text.length} chars, gate needs 1-280`);
+  if (text.length < MIN_LENGTH || text.length > MAX_LENGTH) {
+    throw new Error(
+      `forecast is ${text.length} chars, gate needs ${MIN_LENGTH}-${MAX_LENGTH}`,
+    );
   }
   if (text.trim().length === 0) {
     throw new Error("forecast is only whitespace");
   }
   const dir = outputDir();
-  const dest = isAbsolute(dir) ? join(dir, "entry.txt") : join("/output", "entry.txt");
+  const dest = join(dir, "entry.txt");
   mkdirSync(dir, { recursive: true });
   writeFileSync(dest, text, "utf8");
 }
